@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Refund Second Review — BPA Analysis Hub</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── RESET & TOKENS ──────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --blue:#0071e3;--navy:#1D3557;--forest:#1B4332;--dark:#1d1d1f;--mid:#6e6e73;
+  --light:#f5f5f7;--white:#fff;--border:#e5e5ea;
+  --red:#ff3b30;--orange:#ff9500;--yellow:#ffcc00;
+  --green:#34c759;--teal:#5ac8fa;--purple:#af52de;--indigo:#5856d6;
+  --radius:14px;--shadow:0 2px 16px rgba(0,0,0,.08);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;
+  background:var(--light);color:var(--dark);line-height:1.6;min-height:100vh;}
+
+/* ── TOP NAV ─────────────────────────────────────────────── */
+.topnav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(29,29,31,.92);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(255,255,255,.08);
+  padding:0 24px;display:flex;align-items:center;gap:0;height:52px;
+}
+.topnav .brand{
+  font-size:14px;font-weight:700;color:white;margin-right:32px;white-space:nowrap;
+  display:flex;align-items:center;gap:8px;
+}
+.topnav .brand span{font-size:18px;}
+.tab-btn{
+  padding:0 18px;height:52px;background:none;border:none;cursor:pointer;
+  color:rgba(255,255,255,.55);font-size:13px;font-weight:500;
+  border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;
+  display:flex;align-items:center;gap:6px;
+}
+.tab-btn:hover{color:rgba(255,255,255,.9);}
+.tab-btn.active{color:white;border-bottom-color:var(--blue);}
+.tab-btn .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+
+/* ── HERO ────────────────────────────────────────────────── */
+.hero{
+  background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  color:white;padding:56px 40px 48px;
+}
+.hero-inner{max-width:1100px;margin:0 auto;}
+.hero-badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+.hbadge{
+  display:inline-block;border-radius:20px;padding:5px 14px;
+  font-size:12px;font-weight:600;letter-spacing:.4px;
+}
+.hbadge.a{background:rgba(0,113,227,.4);border:1px solid rgba(0,113,227,.6);color:#fff;}
+.hbadge.b{background:rgba(29,53,87,.6);border:1px solid rgba(100,149,200,.4);color:#adc8ef;}
+.hbadge.c{background:rgba(27,67,50,.6);border:1px solid rgba(52,199,89,.3);color:#7adfa0;}
+.hbadge.d{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.8);}
+.hero h1{font-size:42px;font-weight:800;line-height:1.1;margin-bottom:12px;}
+.hero h1 em{font-style:normal;color:var(--teal);}
+.hero p{font-size:17px;color:rgba(255,255,255,.65);max-width:680px;margin-bottom:28px;}
+.hero-stats{display:flex;gap:32px;flex-wrap:wrap;}
+.hstat .num{font-size:28px;font-weight:700;color:white;}
+.hstat .lbl{font-size:12px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.5px;}
+
+/* ── OVERVIEW CARDS ──────────────────────────────────────── */
+.overview-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;
+  max-width:1100px;margin:0 auto;padding:40px 32px;
+}
+.ov-card{
+  background:var(--white);border-radius:var(--radius);padding:28px;
+  box-shadow:var(--shadow);border:1px solid var(--border);
+  cursor:pointer;transition:transform .15s,box-shadow .15s;
+}
+.ov-card:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.12);}
+.ov-card .ov-icon{font-size:32px;margin-bottom:14px;}
+.ov-card h3{font-size:18px;font-weight:700;margin-bottom:6px;}
+.ov-card p{font-size:13px;color:var(--mid);line-height:1.5;margin-bottom:16px;}
+.ov-card .ov-meta{display:flex;gap:8px;flex-wrap:wrap;}
+.chip{display:inline-block;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;}
+.chip.blue{background:#e8f4ff;color:#0055b3;}
+.chip.navy{background:#dbe9ff;color:#1D3557;}
+.chip.green{background:#e5fff0;color:#196f3d;}
+.chip.forest{background:#d5f5e3;color:#1B4332;}
+.chip.merged{background:#f0f0f5;color:#3a3a5c;}
+.ov-card .ov-cta{
+  margin-top:18px;display:inline-flex;align-items:center;gap:6px;
+  font-size:13px;font-weight:600;color:var(--blue);
+}
+
+/* ── CONTENT PANELS ──────────────────────────────────────── */
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+.panel-wrap{max-width:1100px;margin:0 auto;padding:40px 32px;}
+
+/* ── SHARED SECTION STYLES ───────────────────────────────── */
+.sec-title{font-size:22px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:10px;}
+.sec-sub{font-size:14px;color:var(--mid);margin-bottom:20px;}
+.divider{border:none;border-top:1px solid var(--border);margin:40px 0;}
+
+/* ── KPI GRID ────────────────────────────────────────────── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:40px;}
+.kpi{background:var(--white);border-radius:var(--radius);padding:20px 16px;text-align:center;
+  border:1px solid var(--border);position:relative;overflow:hidden;}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kpi.kblue::before{background:var(--blue);}  .kpi.knavy::before{background:var(--navy);}
+.kpi.kgreen::before{background:var(--green);}  .kpi.kred::before{background:var(--red);}
+.kpi.korange::before{background:var(--orange);}  .kpi.kpurple::before{background:var(--purple);}
+.kpi.kteal::before{background:var(--teal);}  .kpi.kindigo::before{background:var(--indigo);}
+.kpi.kforest::before{background:var(--forest);}
+.kpi-n{font-size:30px;font-weight:700;line-height:1;}
+.kpi-l{font-size:11px;color:var(--mid);margin-top:5px;text-transform:uppercase;letter-spacing:.5px;}
+.kpi-s{font-size:10px;color:var(--mid);margin-top:3px;}
+
+/* ── PINPOINTS ───────────────────────────────────────────── */
+.pins{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;}
+.pin{border-radius:10px;padding:16px 18px;display:flex;gap:12px;align-items:flex-start;}
+.pin.crit{background:#fff2f1;border-left:4px solid var(--red);}
+.pin.high{background:#fff8ee;border-left:4px solid var(--orange);}
+.pin.med{background:#fffde7;border-left:4px solid var(--yellow);}
+.pin.info{background:#e8f4ff;border-left:4px solid var(--blue);}
+.pin .pi{font-size:20px;flex-shrink:0;}
+.pin h4{font-size:13px;font-weight:600;margin-bottom:3px;}
+.pin p{font-size:12px;color:var(--mid);line-height:1.5;}
+
+/* ── CHARTS ──────────────────────────────────────────────── */
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:20px;}
+.cc{background:var(--white);border-radius:var(--radius);padding:22px;border:1px solid var(--border);}
+.cc h3{font-size:14px;font-weight:600;margin-bottom:3px;}
+.cc .cn{font-size:12px;color:var(--mid);margin-bottom:14px;}
+.cw{position:relative;height:220px;}
+
+/* ── TABLES ──────────────────────────────────────────────── */
+.tbl{width:100%;border-collapse:collapse;font-size:13px;}
+.tbl thead th{background:var(--dark);color:white;padding:9px 13px;text-align:left;
+  font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.4px;}
+.tbl thead th:first-child{border-radius:8px 0 0 0;}
+.tbl thead th:last-child{border-radius:0 8px 0 0;}
+.tbl tbody tr:nth-child(even){background:var(--light);}
+.tbl tbody td{padding:9px 13px;border-bottom:1px solid var(--border);}
+.tbl tbody tr:last-child td{border-bottom:none;}
+.barcell{display:flex;align-items:center;gap:7px;}
+.bar{height:7px;border-radius:4px;}
+.pill{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600;}
+.pill.pred{background:#ffe5e5;color:#c0392b;}
+.pill.porg{background:#fff0d9;color:#d35400;}
+.pill.pyel{background:#fffce8;color:#a0892c;}
+.pill.pgrn{background:#e5fff0;color:#196f3d;}
+.pill.pblu{background:#e8f4ff;color:#0055b3;}
+.pill.pnav{background:#dbe9ff;color:#1D3557;}
+.pill.pfor{background:#d5f5e3;color:#1B4332;}
+
+/* ── JOURNEY ─────────────────────────────────────────────── */
+.journey{display:flex;align-items:center;flex-wrap:wrap;gap:0;
+  padding:20px;background:var(--white);border-radius:var(--radius);border:1px solid var(--border);}
+.jstep{border-radius:10px;padding:14px 16px;text-align:center;min-width:120px;flex:1;}
+.jstep.jnorm{background:var(--light);}
+.jstep.jdeny{background:#fff2f1;}
+.jstep.jacc{background:#e8f4ff;}
+.jstep .ji{font-size:22px;margin-bottom:4px;}
+.jstep .jt{font-size:12px;font-weight:600;}
+.jstep .js{font-size:10px;color:var(--mid);margin-top:2px;}
+.jarr{font-size:18px;color:var(--mid);padding:0 6px;flex-shrink:0;}
+
+/* ── MERGE DIAGRAM ───────────────────────────────────────── */
+.merge-dg{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap;
+  padding:24px;background:var(--white);border-radius:var(--radius);border:1px solid var(--border);}
+.mbox{border-radius:12px;padding:20px 24px;text-align:center;min-width:160px;}
+.mbox.mrsr{background:#dbe9ff;border:2px solid var(--navy);}
+.mbox.ml2{background:#d5f5e3;border:2px solid var(--forest);}
+.mbox.mout{background:var(--dark);color:white;}
+.mbox .mt{font-weight:700;font-size:14px;margin-bottom:3px;}
+.mbox .ms{font-size:11px;opacity:.7;}
+.mbox .mn{font-size:26px;font-weight:700;margin:8px 0;}
+.marr{font-size:26px;color:var(--mid);padding:0 14px;flex-shrink:0;}
+
+/* ── AHT BANNER ──────────────────────────────────────────── */
+.aht-banner{
+  background:linear-gradient(135deg,var(--blue),var(--indigo));
+  color:white;border-radius:var(--radius);padding:24px 28px;
+  display:flex;justify-content:space-around;align-items:center;flex-wrap:wrap;gap:16px;
+  margin-bottom:20px;
+}
+.ahts .an{font-size:30px;font-weight:700;}
+.ahts .al{font-size:11px;opacity:.8;text-transform:uppercase;letter-spacing:.5px;margin-top:3px;}
+
+/* ── ALERT ───────────────────────────────────────────────── */
+.alert{background:#fff8ee;border-left:4px solid var(--orange);border-radius:10px;
+  padding:12px 16px;font-size:13px;margin-bottom:20px;}
+.alert strong{color:#c0540a;}
+
+.note{background:var(--light);border-radius:10px;padding:12px 16px;font-size:13px;color:var(--mid);margin-top:12px;}
+
+/* ── FOOTER ──────────────────────────────────────────────── */
+.footer{background:var(--dark);color:rgba(255,255,255,.45);text-align:center;
+  padding:24px;font-size:12px;margin-top:60px;}
+.footer a{color:var(--teal);text-decoration:none;}
+</style>
+</head>
+<body>
+
+<!-- ── TOP NAV ─────────────────────────────────────────── -->
+<nav class="topnav">
+  <div class="brand"><span>📊</span> RSR Analysis Hub</div>
+  <button class="tab-btn active" onclick="switchTab('overview')" id="btn-overview">
+    <span>🏠</span> Overview
+  </button>
+  <button class="tab-btn" onclick="switchTab('rsr')" id="btn-rsr">
+    <span class="dot" style="background:#5ac8fa"></span> RSR Raw Data
+  </button>
+  <button class="tab-btn" onclick="switchTab('list2')" id="btn-list2">
+    <span class="dot" style="background:#34c759"></span> Case AHT (List-2)
+  </button>
+  <button class="tab-btn" onclick="switchTab('merged')" id="btn-merged">
+    <span class="dot" style="background:#af52de"></span> Merged Cases
+  </button>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  TAB: OVERVIEW                                        -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div class="tab-panel active" id="panel-overview">
+
+  <div class="hero">
+    <div class="hero-inner">
+      <div class="hero-badges">
+        <span class="hbadge a">📞 APAC · Phone · Mandarin</span>
+        <span class="hbadge b">📁 RSR Raw Data — Jul–Oct 2025</span>
+        <span class="hbadge c">📁 List-2 — Mar 29, 2026</span>
+        <span class="hbadge d">🔀 Merged — 171 Unique Cases</span>
+      </div>
+      <h1>Refund Second Review<br/><em>BPA Analysis Hub</em></h1>
+      <p>A complete analysis of Refund Second Review cases — covering outcomes, repeat contacts, advisor AHT, and a fully merged dataset. All Chinese data translated to English.</p>
+      <div class="hero-stats">
+        <div class="hstat"><div class="num">171</div><div class="lbl">Total Cases</div></div>
+        <div class="hstat"><div class="num">9+</div><div class="lbl">Months of Data</div></div>
+        <div class="hstat"><div class="num">3</div><div class="lbl">Reports</div></div>
+        <div class="hstat"><div class="num">100%</div><div class="lbl">Mandarin APAC</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overview-grid">
+    <div class="ov-card" onclick="switchTab('rsr')">
+      <div class="ov-icon">📋</div>
+      <h3>Report 1 — RSR Raw Data</h3>
+      <p>Outcome-level data for 72 cases (Jul–Oct 2025). Covers refund denial rates, dispute outcomes, repeat contact drivers, charge reasons (translated from Chinese), RMB amounts, and submission channels.</p>
+      <div class="ov-meta">
+        <span class="chip navy">72 Cases</span>
+        <span class="chip blue">Jul–Oct 2025</span>
+        <span class="chip navy">Outcomes & Repeats</span>
+      </div>
+      <div class="ov-cta">View Report →</div>
+    </div>
+    <div class="ov-card" onclick="switchTab('list2')">
+      <div class="ov-icon">⏱️</div>
+      <h3>Report 2 — Case AHT (List-2)</h3>
+      <p>Advisor-level AHT data for 100 cases on March 29, 2026. Covers handle time distribution, provider & site breakdown, L1/L2 manager coverage, staff types, and CSAT gaps across 10 sites in China.</p>
+      <div class="ov-meta">
+        <span class="chip forest">100 Cases</span>
+        <span class="chip green">Mar 29, 2026</span>
+        <span class="chip forest">AHT & Advisors</span>
+      </div>
+      <div class="ov-cta">View Report →</div>
+    </div>
+    <div class="ov-card" onclick="switchTab('merged')">
+      <div class="ov-icon">🔀</div>
+      <h3>Report 3 — Merged Cases</h3>
+      <p>Full union of both files — 171 unique, deduplicated cases. Includes how the merge was performed, cross-file pinpoints, a column guide for the Excel output, and next-step recommendations.</p>
+      <div class="ov-meta">
+        <span class="chip merged">171 Unique Cases</span>
+        <span class="chip merged">55 Columns</span>
+        <span class="chip merged">0 Duplicates</span>
+      </div>
+      <div class="ov-cta">View Report →</div>
+    </div>
+  </div>
+
+  <!-- Cross-file summary KPIs -->
+  <div class="panel-wrap" style="padding-top:0;">
+    <div class="divider" style="margin-top:0;"></div>
+    <div class="sec-title">🔍 Combined Key Findings</div>
+    <div class="sec-sub">Critical insights across both source files</div>
+    <div class="kpi-grid">
+      <div class="kpi kred"><div class="kpi-n">100%</div><div class="kpi-l">First Refund Denied</div><div class="kpi-s">All 72 RSR cases</div></div>
+      <div class="kpi kred"><div class="kpi-n">98.6%</div><div class="kpi-l">Dispute Denied</div><div class="kpi-s">71 of 72 RSR cases</div></div>
+      <div class="kpi korange"><div class="kpi-n">2.68×</div><div class="kpi-l">Avg Repeat Contacts</div><div class="kpi-s">Up to 8× per case</div></div>
+      <div class="kpi korange"><div class="kpi-n">38.9%</div><div class="kpi-l">Accidental Renewal</div><div class="kpi-s">#1 charge reason</div></div>
+      <div class="kpi kteal"><div class="kpi-n">11.1</div><div class="kpi-l">Avg Talk Time (min)</div><div class="kpi-s">List-2 cases</div></div>
+      <div class="kpi kpurple"><div class="kpi-n">6.4%</div><div class="kpi-l">CSAT Coverage</div><div class="kpi-s">Across 171 cases</div></div>
+    </div>
+    <div class="pins">
+      <div class="pin crit"><div class="pi">🔴</div><div><h4>Sustained Issue — 9+ Months</h4><p>Both files show the same problem across completely separate time windows (Jul 2025 → Mar 2026). RSR is not a spike — it's an ongoing pattern.</p></div></div>
+      <div class="pin crit"><div class="pi">🔴</div><div><h4>Double Denial is the Norm</h4><p>100% first refund denial + 98.6% dispute denial means virtually no customer receives a refund through this process.</p></div></div>
+      <div class="pin high"><div class="pi">🟠</div><div><h4>Dispute Denied Drives 56% of Repeats</h4><p>After being denied at dispute, customers keep calling back — generating the majority of all 184 recorded repeat contact events.</p></div></div>
+      <div class="pin high"><div class="pi">🟠</div><div><h4>CSAT Blind Spot Across Both Files</h4><p>RSR: 8% coverage. List-2: 5% coverage. We have almost no satisfaction signal for what is clearly a high-frustration issue type.</p></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  TAB: RSR RAW DATA                                    -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="panel-rsr">
+  <div style="background:linear-gradient(135deg,#1d1d1f,#2d2d30);color:white;padding:40px 40px 32px;">
+    <div style="max-width:1100px;margin:0 auto;">
+      <div style="display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:4px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px;">🇨🇳 APAC Consumer · Mandarin · Jul–Oct 2025</div>
+      <h2 style="font-size:32px;font-weight:700;margin-bottom:6px;">Report 1: RSR Raw Data</h2>
+      <p style="color:rgba(255,255,255,.6);font-size:15px;">Refund outcomes, dispute results, repeat contact analysis — translated from Chinese</p>
+    </div>
+  </div>
+
+  <div class="panel-wrap">
+    <div class="kpi-grid">
+      <div class="kpi kred"><div class="kpi-n">72</div><div class="kpi-l">Total Cases</div><div class="kpi-s">71 unique IDs</div></div>
+      <div class="kpi kred"><div class="kpi-n">100%</div><div class="kpi-l">Refund Denied</div><div class="kpi-s">All first reviews</div></div>
+      <div class="kpi kred"><div class="kpi-n">98.6%</div><div class="kpi-l">Dispute Denied</div><div class="kpi-s">71 of 72 cases</div></div>
+      <div class="kpi korange"><div class="kpi-n">2.68×</div><div class="kpi-l">Avg Repeats</div><div class="kpi-s">Max 8× per case</div></div>
+      <div class="kpi kteal"><div class="kpi-n">46.4h</div><div class="kpi-l">Avg Time to Repeat</div><div class="kpi-s">Median 25.1h</div></div>
+      <div class="kpi kblue"><div class="kpi-n">¥626</div><div class="kpi-l">Avg Refund Amt</div><div class="kpi-s">Median ¥208</div></div>
+    </div>
+
+    <div class="sec-title">🗺️ Customer Journey</div>
+    <div class="sec-sub">What every customer goes through in Refund Second Review</div>
+    <div class="journey" style="margin-bottom:32px;">
+      <div class="jstep jacc"><div class="ji">📞</div><div class="jt">Initial Call</div><div class="js">申请退款</div></div>
+      <div class="jarr">→</div>
+      <div class="jstep jdeny"><div class="ji">❌</div><div class="jt">Refund Denied</div><div class="js">100% denied</div></div>
+      <div class="jarr">→</div>
+      <div class="jstep jnorm"><div class="ji">🔄</div><div class="jt">Repeat Calls</div><div class="js">Avg 2.68×</div></div>
+      <div class="jarr">→</div>
+      <div class="jstep jnorm"><div class="ji">⚖️</div><div class="jt">Dispute Filed</div><div class="js">二次审核</div></div>
+      <div class="jarr">→</div>
+      <div class="jstep jdeny"><div class="ji">🚫</div><div class="jt">Dispute Denied</div><div class="js">98.6% denied</div></div>
+      <div class="jarr">→</div>
+      <div class="jstep jdeny"><div class="ji">😤</div><div class="jt">More Repeats</div><div class="js">56% of all repeats</div></div>
+    </div>
+
+    <div class="sec-title">🚨 Key Pinpoints</div>
+    <div class="sec-sub" style="margin-bottom:16px;">Critical findings from RSR Raw Data</div>
+    <div class="pins" style="margin-bottom:40px;">
+      <div class="pin crit"><div class="pi">🔴</div><div><h4>Double Denial — All Cases Refused</h4><p>100% of first refund reviews resulted in "No." 98.6% of disputes also denied — only 1 exception (subscription order over 60 days).</p></div></div>
+      <div class="pin crit"><div class="pi">🔴</div><div><h4>"Dispute Denied" = #1 Repeat Driver</h4><p>二次审核被拒绝 accounts for 103 of 184 repeat events (56%). Customers aren't accepting denial and keep calling back.</p></div></div>
+      <div class="pin high"><div class="pi">🟠</div><div><h4>Accidental Renewals Lead at 38.9%</h4><p>意外续订 is the most common charge reason. Customers don't realize they've been charged for subscription renewals.</p></div></div>
+      <div class="pin high"><div class="pi">🟠</div><div><h4>Some Customers Call Back Within Hours</h4><p>15% of repeat contacts happen within 0–3 hours of denial — indicating extreme frustration and urgency.</p></div></div>
+      <div class="pin med"><div class="pi">🟡</div><div><h4>Status-Check Calls Are Avoidable</h4><p>13 cases (7%) repeat just to check refund/dispute status — a sign that proactive updates are not being sent to customers.</p></div></div>
+      <div class="pin med"><div class="pi">🟡</div><div><h4>CSAT at 8.3% — Critical Blind Spot</h4><p>Only 6 of 72 cases have satisfaction scores. Customer impact is virtually unmeasured for this issue type.</p></div></div>
+    </div>
+
+    <div class="sec-title">📊 Charts</div>
+    <div class="sec-sub" style="margin-bottom:16px;">All Chinese labels translated to English</div>
+    <div class="charts-grid" style="margin-bottom:40px;">
+      <div class="cc"><h3>Reasons for Charges</h3><div class="cn">意外续订 = Accidental Renewal (top reason at 38.9%)</div><div class="cw"><canvas id="r1c1"></canvas></div></div>
+      <div class="cc"><h3>Repeat Contact Reasons</h3><div class="cn">184 total repeat events — dispute denial dominates</div><div class="cw"><canvas id="r1c2"></canvas></div></div>
+      <div class="cc"><h3>Time to First Repeat</h3><div class="cn">22–24h and 52+ hours are the most common windows</div><div class="cw"><canvas id="r1c3"></canvas></div></div>
+      <div class="cc"><h3>Calls per Case</h3><div class="cn">2 calls is most common; some cases reached 8 contacts</div><div class="cw"><canvas id="r1c4"></canvas></div></div>
+      <div class="cc"><h3>Refund Amount Distribution (¥RMB)</h3><div class="cn">Most cases are under ¥200; a few outliers up to ¥8,676</div><div class="cw"><canvas id="r1c5"></canvas></div></div>
+      <div class="cc"><h3>Submission Channels</h3><div class="cn">Refund: 60% self-service · Dispute: 72% agent-submitted</div><div class="cw"><canvas id="r1c6"></canvas></div></div>
+    </div>
+
+    <div class="sec-title">🔓 Decoded: Charge Reasons</div>
+    <div class="sec-sub" style="margin-bottom:16px;">Full Chinese → English translation</div>
+    <table class="tbl" style="margin-bottom:40px;">
+      <thead><tr><th>#</th><th>Chinese</th><th>English</th><th>Cases</th><th>%</th><th>Bar</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>意外续订</td><td>Accidental Renewal</td><td>28</td><td>38.9%</td><td><div class="barcell"><div class="bar" style="width:120px;background:var(--red);"></div></div></td><td><span class="pill pred">Critical</span></td></tr>
+        <tr><td>2</td><td>意外购买</td><td>Accidental Purchase</td><td>19</td><td>26.4%</td><td><div class="barcell"><div class="bar" style="width:80px;background:var(--orange);"></div></div></td><td><span class="pill porg">High</span></td></tr>
+        <tr><td>3</td><td>儿童意外购买</td><td>Child Accidental Purchase</td><td>11</td><td>15.3%</td><td><div class="barcell"><div class="bar" style="width:46px;background:var(--orange);"></div></div></td><td><span class="pill porg">High</span></td></tr>
+        <tr><td>4</td><td>未经授权的购买</td><td>Unauthorized Purchase</td><td>7</td><td>9.7%</td><td><div class="barcell"><div class="bar" style="width:29px;background:var(--yellow);"></div></div></td><td><span class="pill pyel">Medium</span></td></tr>
+        <tr><td>5</td><td>质量/内容问题</td><td>Quality / Content Issue</td><td>2</td><td>2.8%</td><td><div class="barcell"><div class="bar" style="width:9px;background:var(--green);"></div></div></td><td><span class="pill pgrn">Low</span></td></tr>
+        <tr><td>6</td><td>内购未到账</td><td>In-App Purchase Not Credited</td><td>2</td><td>2.8%</td><td><div class="barcell"><div class="bar" style="width:9px;background:var(--green);"></div></div></td><td><span class="pill pgrn">Low</span></td></tr>
+        <tr><td>7</td><td>对购买项目不满意</td><td>Dissatisfied with Purchase</td><td>1</td><td>1.4%</td><td><div class="barcell"><div class="bar" style="width:5px;background:var(--green);"></div></div></td><td><span class="pill pgrn">Low</span></td></tr>
+        <tr><td>8</td><td>重复购买</td><td>Duplicate Purchase</td><td>1</td><td>1.4%</td><td><div class="barcell"><div class="bar" style="width:5px;background:var(--green);"></div></div></td><td><span class="pill pgrn">Low</span></td></tr>
+        <tr><td>9</td><td>价格变动</td><td>Price Change</td><td>1</td><td>1.4%</td><td><div class="barcell"><div class="bar" style="width:5px;background:var(--green);"></div></div></td><td><span class="pill pgrn">Low</span></td></tr>
+      </tbody>
+    </table>
+
+    <div class="sec-title">🔁 Decoded: Repeat Contact Reasons</div>
+    <div class="sec-sub" style="margin-bottom:16px;">Journey stage codes — 184 total repeat contacts</div>
+    <table class="tbl" style="margin-bottom:40px;">
+      <thead><tr><th>Code</th><th>Chinese</th><th>English</th><th>Total</th><th>%</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr><td>5</td><td>二次审核被拒绝</td><td>Second Review (Dispute) Denied</td><td>103</td><td>56.0%</td><td><span class="pill pred">Critical</span></td></tr>
+        <tr><td>3</td><td>请求二次审核</td><td>Requesting Second Review</td><td>42</td><td>22.8%</td><td><span class="pill porg">High</span></td></tr>
+        <tr><td>4</td><td>二次审核状态</td><td>Checking Second Review Status</td><td>24</td><td>13.0%</td><td><span class="pill pyel">Medium</span></td></tr>
+        <tr><td>2</td><td>查询退款状态</td><td>Checking Refund Status</td><td>13</td><td>7.1%</td><td><span class="pill pyel">Medium</span></td></tr>
+        <tr><td>1</td><td>申请退款</td><td>Requesting Refund (Again)</td><td>2</td><td>1.1%</td><td><span class="pill pgrn">Low</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  TAB: LIST-2 AHT                                      -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="panel-list2">
+  <div style="background:linear-gradient(135deg,#1a2e1a,#1B4332,#2d6a4f);color:white;padding:40px 40px 32px;">
+    <div style="max-width:1100px;margin:0 auto;">
+      <div style="display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:4px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px;">📞 APAC Tier 1 · Phone Mandarin · Mar 29, 2026</div>
+      <h2 style="font-size:32px;font-weight:700;margin-bottom:6px;">Report 2: Case AHT — List-2</h2>
+      <p style="color:rgba(255,255,255,.6);font-size:15px;">Advisor handle time, provider & site breakdown, manager oversight — single-day snapshot</p>
+    </div>
+  </div>
+
+  <div class="panel-wrap">
+    <div class="kpi-grid">
+      <div class="kpi kblue"><div class="kpi-n">100</div><div class="kpi-l">Total Cases</div><div class="kpi-s">All Mar 29, 2026</div></div>
+      <div class="kpi kteal"><div class="kpi-n">11.1</div><div class="kpi-l">Avg Talk Time (min)</div><div class="kpi-s">Median 9.53 min</div></div>
+      <div class="kpi kred"><div class="kpi-n">52.6</div><div class="kpi-l">Max Talk Time (min)</div><div class="kpi-s">Min 6.07 min</div></div>
+      <div class="kpi korange"><div class="kpi-n">5%</div><div class="kpi-l">CSAT Coverage</div><div class="kpi-s">Only 5 of 100 scored</div></div>
+      <div class="kpi kpurple"><div class="kpi-n">3%</div><div class="kpi-l">Issue Resolution</div><div class="kpi-s">97 fields blank</div></div>
+      <div class="kpi kforest"><div class="kpi-n">5</div><div class="kpi-l">Providers · 10 Sites</div><div class="kpi-s">Concentrix leads 40%</div></div>
+    </div>
+
+    <div class="aht-banner">
+      <div class="ahts"><div class="an">6.07</div><div class="al">Min (minutes)</div></div>
+      <div class="ahts"><div class="an">9.53</div><div class="al">Median (minutes)</div></div>
+      <div class="ahts"><div class="an">11.1</div><div class="al">Average (minutes)</div></div>
+      <div class="ahts"><div class="an">52.6</div><div class="al">Max (minutes)</div></div>
+      <div class="ahts"><div class="an">8%</div><div class="al">Cases over 30 min</div></div>
+    </div>
+
+    <div class="sec-title">🚨 Key Pinpoints</div>
+    <div class="sec-sub" style="margin-bottom:16px;"></div>
+    <div class="pins" style="margin-bottom:40px;">
+      <div class="pin crit"><div class="pi">🔴</div><div><h4>Issue Resolution 97% Blank</h4><p>Virtually no resolution data captured. Impossible to know how many cases were actually resolved on this date.</p></div></div>
+      <div class="pin crit"><div class="pi">🔴</div><div><h4>CSAT Coverage at 5%</h4><p>Only 5 scores: 2 Very Dissatisfied, 2 Very Satisfied, 1 Somewhat Satisfied. No signal for 95 cases.</p></div></div>
+      <div class="pin high"><div class="pi">🟠</div><div><h4>Wide AHT Spread: 6–53 Minutes</h4><p>Mean 11.1 min vs median 9.5 min — a long tail of high-AHT cases dragging the average up. 8 cases exceeded 30 minutes.</p></div></div>
+      <div class="pin high"><div class="pi">🟠</div><div><h4>MSS/iOS Split: 87% / 13%</h4><p>Both LOBs handling Refund Second Review on the same day — confirm if handling differs between them.</p></div></div>
+      <div class="pin med"><div class="pi">🟡</div><div><h4>Concentrix Dalian Handles 29% Alone</h4><p>Single-site concentration worth monitoring for quality calibration consistency across all 10 sites.</p></div></div>
+      <div class="pin info"><div class="pi">🔵</div><div><h4>All 100 Cases on One Day</h4><p>This is a daily snapshot only — trends over time require additional List-2 exports.</p></div></div>
+    </div>
+
+    <div class="sec-title">📊 Charts</div>
+    <div class="charts-grid" style="margin-bottom:40px;">
+      <div class="cc"><h3>Cases by Provider</h3><div class="cn">Concentrix 40% · TP 36% · VXI 16% · Apple 7% · TDCX 1%</div><div class="cw"><canvas id="r2c1"></canvas></div></div>
+      <div class="cc"><h3>Cases by Site</h3><div class="cn">10 sites across China — Dalian & Xi'an are top 2</div><div class="cw"><canvas id="r2c2"></canvas></div></div>
+      <div class="cc"><h3>LOB Split</h3><div class="cn">87% MSS · 13% iOS</div><div class="cw"><canvas id="r2c3"></canvas></div></div>
+      <div class="cc"><h3>Talk Time Distribution</h3><div class="cn">60% of cases under 12 min · 8% over 30 min</div><div class="cw"><canvas id="r2c4"></canvas></div></div>
+      <div class="cc"><h3>Staff Type</h3><div class="cn">APAC Consumer 1 handles the majority of volume</div><div class="cw"><canvas id="r2c5"></canvas></div></div>
+      <div class="cc"><h3>CSAT Breakdown</h3><div class="cn">95% of cases have no CSAT score</div><div class="cw"><canvas id="r2c6"></canvas></div></div>
+    </div>
+
+    <div class="sec-title">🏢 Provider & Site Breakdown</div>
+    <div class="sec-sub" style="margin-bottom:16px;">All outsourcer sites handling RSR cases on Mar 29, 2026</div>
+    <table class="tbl" style="margin-bottom:40px;">
+      <thead><tr><th>Provider</th><th>Site</th><th>Cases</th><th>%</th><th>Volume</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Concentrix</strong></td><td>Dalian HS</td><td>29</td><td>29.0%</td><td><div class="barcell"><div class="bar" style="width:116px;background:var(--blue);"></div></div></td></tr>
+        <tr><td><strong>TP</strong></td><td>Xi'an HS</td><td>27</td><td>27.0%</td><td><div class="barcell"><div class="bar" style="width:108px;background:var(--indigo);"></div></div></td></tr>
+        <tr><td><strong>VXI</strong></td><td>Chengdu HS</td><td>14</td><td>14.0%</td><td><div class="barcell"><div class="bar" style="width:56px;background:var(--orange);"></div></div></td></tr>
+        <tr><td><strong>Concentrix</strong></td><td>Suzhou HS</td><td>7</td><td>7.0%</td><td><div class="barcell"><div class="bar" style="width:28px;background:var(--blue);"></div></div></td></tr>
+        <tr><td><strong>Apple</strong></td><td>Chengdu</td><td>7</td><td>7.0%</td><td><div class="barcell"><div class="bar" style="width:28px;background:var(--green);"></div></div></td></tr>
+        <tr><td><strong>TP</strong></td><td>Wuxi HS</td><td>7</td><td>7.0%</td><td><div class="barcell"><div class="bar" style="width:28px;background:var(--indigo);"></div></div></td></tr>
+        <tr><td><strong>Concentrix</strong></td><td>Foshan HS</td><td>4</td><td>4.0%</td><td><div class="barcell"><div class="bar" style="width:16px;background:var(--blue);"></div></div></td></tr>
+        <tr><td><strong>TP</strong></td><td>Chongqing HS</td><td>2</td><td>2.0%</td><td><div class="barcell"><div class="bar" style="width:8px;background:var(--indigo);"></div></div></td></tr>
+        <tr><td><strong>VXI</strong></td><td>Changsha</td><td>2</td><td>2.0%</td><td><div class="barcell"><div class="bar" style="width:8px;background:var(--orange);"></div></div></td></tr>
+        <tr><td><strong>TDCX</strong></td><td>Wuhan</td><td>1</td><td>1.0%</td><td><div class="barcell"><div class="bar" style="width:4px;background:var(--purple);"></div></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  TAB: MERGED                                          -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="panel-merged">
+  <div style="background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);color:white;padding:40px 40px 32px;">
+    <div style="max-width:1100px;margin:0 auto;">
+      <div style="display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:4px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px;">🔀 Union Merge · 171 Unique Cases · 0 Duplicates</div>
+      <h2 style="font-size:32px;font-weight:700;margin-bottom:6px;">Report 3: Merged Cases</h2>
+      <p style="color:rgba(255,255,255,.6);font-size:15px;">Combined RSR Raw Data + List-2 — deduplicated, translated, and ready for analysis</p>
+    </div>
+  </div>
+
+  <div class="panel-wrap">
+    <div class="alert">⚠️ <strong>Heads up:</strong> The two files cover <strong>different time periods with zero overlapping Case IDs</strong>. This is a <em>union merge</em> — all cases from both sources combined into one dataset. RSR rows have outcome/repeat data; List-2 rows have advisor/AHT data. Non-applicable columns are left blank.</div>
+
+    <div class="sec-title">🔀 Merge Summary</div>
+    <div class="merge-dg" style="margin-bottom:32px;">
+      <div class="mbox mrsr"><div class="mt">RSR Raw Data</div><div class="ms">Jul – Oct 2025</div><div class="mn" style="color:var(--navy);">72</div><div class="ms">rows → <strong>71</strong> after dedup</div></div>
+      <div class="marr">+</div>
+      <div class="mbox ml2"><div class="mt">List-2</div><div class="ms">Mar 29, 2026</div><div class="mn" style="color:var(--forest);">100</div><div class="ms">rows · 0 duplicates</div></div>
+      <div class="marr">=</div>
+      <div class="mbox mout"><div class="mt" style="color:white;">RSR_Merged_Cases.xlsx</div><div class="ms" style="color:rgba(255,255,255,.55);">0 overlapping IDs · fully deduped</div><div class="mn">171</div><div class="ms" style="color:rgba(255,255,255,.6);">unique cases · 55 columns</div></div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi kblue"><div class="kpi-n">171</div><div class="kpi-l">Total Unique Cases</div><div class="kpi-s">0 duplicate IDs</div></div>
+      <div class="kpi knavy"><div class="kpi-n">71</div><div class="kpi-l">RSR Cases</div><div class="kpi-s">1 duplicate removed</div></div>
+      <div class="kpi kforest"><div class="kpi-n">100</div><div class="kpi-l">List-2 Cases</div><div class="kpi-s">Mar 29, 2026 only</div></div>
+      <div class="kpi kred"><div class="kpi-n">1</div><div class="kpi-l">Duplicate Removed</div><div class="kpi-s">ID: 102692615936</div></div>
+      <div class="kpi korange"><div class="kpi-n">55</div><div class="kpi-l">Merged Columns</div><div class="kpi-s">All EN translated</div></div>
+      <div class="kpi kpurple"><div class="kpi-n">0</div><div class="kpi-l">ID Overlaps</div><div class="kpi-s">Separate time periods</div></div>
+    </div>
+
+    <div class="sec-title">🚨 Cross-File Pinpoints</div>
+    <div class="sec-sub" style="margin-bottom:16px;">Insights that emerge from both datasets together</div>
+    <div class="pins" style="margin-bottom:40px;">
+      <div class="pin crit"><div class="pi">🔴</div><div><h4>Persistent Pattern — 9+ Months</h4><p>Zero overlapping IDs, completely separate windows (Jul 2025 → Mar 2026), same issue type. RSR is not a spike — it's sustained over 9+ months.</p></div></div>
+      <div class="pin crit"><div class="pi">🔴</div><div><h4>Duplicate Case ID in RSR Source</h4><p>Case 102692615936 appeared twice in RSR Raw Data — removed in this merge. The source file should be investigated and corrected.</p></div></div>
+      <div class="pin high"><div class="pi">🟠</div><div><h4>CSAT Gap Across Both Files</h4><p>RSR: 8% coverage · List-2: 5% coverage · Combined: ~6.4% across 171 cases. Satisfaction is virtually unmeasured for RSR.</p></div></div>
+      <div class="pin high"><div class="pi">🟠</div><div><h4>Both MSS & iOS Affected</h4><p>List-2 shows both LOBs handling RSR. The issue spans multiple product lines, not just one team.</p></div></div>
+      <div class="pin med"><div class="pi">🟡</div><div><h4>AHT + Outcomes = Complementary</h4><p>RSR shows what happened; List-2 shows how long it took and who handled it. A date-matched join would give the complete picture.</p></div></div>
+      <div class="pin info"><div class="pi">🔵</div><div><h4>Request Matching Period Data</h4><p>Get List-2 for Jul–Oct 2025 OR RSR for Mar 2026 to enable a true Case ID inner join linking outcomes to advisor AHT.</p></div></div>
+    </div>
+
+    <div class="sec-title">📊 Combined Charts</div>
+    <div class="charts-grid" style="margin-bottom:40px;">
+      <div class="cc"><h3>Case Volume by Source</h3><div class="cn">171 total unique cases across both files</div><div class="cw"><canvas id="r3c1"></canvas></div></div>
+      <div class="cc"><h3>Charge Reasons (RSR, EN)</h3><div class="cn">Accidental Renewal leads at 38.9%</div><div class="cw"><canvas id="r3c2"></canvas></div></div>
+      <div class="cc"><h3>Outcomes (RSR)</h3><div class="cn">Refund & Dispute: nearly all denied</div><div class="cw"><canvas id="r3c3"></canvas></div></div>
+      <div class="cc"><h3>Provider Split (List-2)</h3><div class="cn">5 providers · Concentrix leads</div><div class="cw"><canvas id="r3c4"></canvas></div></div>
+      <div class="cc"><h3>Talk Time (List-2)</h3><div class="cn">8% of cases over 30 minutes</div><div class="cw"><canvas id="r3c5"></canvas></div></div>
+      <div class="cc"><h3>CSAT Coverage — Both Files</h3><div class="cn">6.4% combined CSAT capture rate</div><div class="cw"><canvas id="r3c6"></canvas></div></div>
+    </div>
+
+    <div class="sec-title">📋 Merged File Column Guide</div>
+    <div class="sec-sub" style="margin-bottom:16px;">55 columns in RSR_Merged_Cases.xlsx — organized into 3 groups</div>
+    <table class="tbl" style="margin-bottom:40px;">
+      <thead><tr><th>Section</th><th>Columns Included</th><th>Source</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill" style="background:#f0f0f0;color:#333;">🆔 Identity</span></td><td>Source File, Case ID</td><td><span class="pill pblu">Both</span></td><td>Which file + unique case ID</td></tr>
+        <tr><td><span class="pill pnav">📊 Outcome Data</span></td><td>Case Issue, LOB, Charge Reason (EN), RMB, RMB Range, Refund Result, Dispute Result, Initial Call (EN), Repeat Times, Repeat Reasons 1–5+ (EN), Time to Repeat, Channels (EN), Submit Times, Notes, CSAT, IR</td><td><span class="pill pnav">RSR Only</span></td><td>What happened — denial outcomes, repeat patterns. All Chinese translated.</td></tr>
+        <tr><td><span class="pill pfor">📞 Advisor Data</span></td><td>Advisor Name, GEO, Channel, Tier, Language, Provider, Site, Queue, Product, Component, Issue, Contact Type, Call/Start/End Times, Talk Time, AHT Bucket, L1/L2 Manager, Staff Group ID, CSAT, Issue Resolution, Provider ID, DSID, UUID</td><td><span class="pill pfor">List-2 Only</span></td><td>Who handled it, how long, and operational metadata.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="sec-title">💡 Recommendations</div>
+    <div class="pins">
+      <div class="pin crit"><div class="pi">1️⃣</div><div><h4>Request Date-Matched Data for True Join</h4><p>Get List-2 for Jul–Oct 2025 to link advisor AHT directly to outcome data. This is the most valuable next analytical step.</p></div></div>
+      <div class="pin crit"><div class="pi">2️⃣</div><div><h4>Fix Duplicate Case ID in RSR Source</h4><p>Case 102692615936 appears twice in the RSR file — investigate whether this is a system export bug or a true double-entry.</p></div></div>
+      <div class="pin high"><div class="pi">3️⃣</div><div><h4>Mandate CSAT for All RSR Cases</h4><p>Across both files, CSAT coverage is under 7%. This is the highest-frustration issue type — we must measure customer impact.</p></div></div>
+      <div class="pin high"><div class="pi">4️⃣</div><div><h4>Address Root Cause: Accidental Renewals</h4><p>38.9% of cases stem from accidental renewals. Better pre-renewal notifications and easier cancellation flows would reduce RSR volume at source.</p></div></div>
+      <div class="pin med"><div class="pi">5️⃣</div><div><h4>Review Dispute Denial Criteria</h4><p>98.6% denial rate may indicate overly strict policy thresholds or incomplete agent submissions. Review escalation and submission guidelines.</p></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  Refund Second Review · BPA Analysis Hub · APAC Mandarin Phone · Generated by Enchanté · May 2026<br/>
+  Source files: <a href="#">Refund Second Review raw.xlsx</a> · <a href="#">List-2.xlsx</a> · <a href="#">RSR_Merged_Cases.xlsx</a>
+</div>
+
+<!-- ── JS: TABS + CHARTS ──────────────────────────────── -->
+<script>
+function switchTab(id){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.getElementById('btn-'+id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── REPORT 1 CHARTS ──────────────────────────────────────
+new Chart(document.getElementById('r1c1'),{type:'bar',data:{labels:['Accidental\nRenewal','Accidental\nPurchase','Child\nAccidental','Unauthorized','Other'],datasets:[{data:[28,19,11,7,6],backgroundColor:['#ff3b30','#ff9500','#ff9500','#ffcc00','#8e8e93'],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#e5e5ea'}},x:{grid:{display:false},ticks:{font:{size:9}}}}}});
+new Chart(document.getElementById('r1c2'),{type:'doughnut',data:{labels:['Dispute Denied','Requesting Dispute','Check Dispute Status','Check Refund Status','Re-request Refund'],datasets:[{data:[103,42,24,13,2],backgroundColor:['#ff3b30','#ff9500','#ffcc00','#5ac8fa','#34c759'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,padding:6}}},cutout:'58%'}});
+new Chart(document.getElementById('r1c3'),{type:'bar',data:{labels:['0–3h','6–12h','22–24h','24–30h','30–48h','48–52h','52+h'],datasets:[{data:[6,1,11,3,7,3,9],backgroundColor:['#ff3b30','#5ac8fa','#ff9500','#ffcc00','#ffcc00','#ff9500','#ff3b30'],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#e5e5ea'}},x:{grid:{display:false},ticks:{font:{size:9}}}}}});
+new Chart(document.getElementById('r1c4'),{type:'bar',data:{labels:['1 call','2 calls','3 calls','4 calls','5 calls','6 calls','8 calls'],datasets:[{data:[17,23,17,5,3,6,1],backgroundColor:'#0071e3',borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#e5e5ea'}},x:{grid:{display:false},ticks:{font:{size:9}}}}}});
+new Chart(document.getElementById('r1c5'),{type:'bar',data:{labels:['¥0–100','¥100–200','¥200–300','¥300–400','¥500–1K','¥1K–2K','¥2K–3K','¥8K+'],datasets:[{data:[22,14,5,7,9,9,4,1],backgroundColor:'#5ac8fa',borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#e5e5ea'}},x:{grid:{display:false},ticks:{font:{size:9},maxRotation:40}}}}});
+new Chart(document.getElementById('r1c6'),{type:'bar',data:{labels:['Self-Service','Agent Submitted','Other'],datasets:[{label:'Refund Requests',data:[43,29,0],backgroundColor:'#0071e3',borderRadius:4},{label:'Disputes',data:[19,52,1],backgroundColor:'#ff9500',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},scales:{y:{beginAtZero:true,grid:{color:'#e5e5ea'}},x:{grid:{display:false}}}}});
+
+// ── REPORT 2 CHARTS ──────────────────────────────────────
+new Chart(document.getElementById('r2c1'),{type:'doughnut',data:{labels:['Concentrix','TP','VXI','Apple','TDCX'],datasets:[{data:[40,36,16,7,1],backgroundColor:['#0071e3','#5856d6','#ff9500','#34c759','#af52de'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,padding:6}}},cutout:'55%'}});
+new Chart(document.getElementById('r2c2'),{type:'bar',data:{labels:['Dalian\n(CNX)','Xi\'an\n(TP)','Chengdu\n(VXI)','Suzhou\n(CNX)','Chengdu\n(Apple)','Wuxi\n(TP)','Other'],datasets:[{data:[29,27,14,7,7,7,5],backgroundColor:['#0071e3','#5856d6','#ff9500','#0071e3','#34c759','#5856d6','#8e8e93'],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#e5e5ea'}},x:{grid:{display:false},ticks:{font:{size:9}}}}}});
+new Chart(document.getElementById('r2c3'),{type:'doughnut',data:{labels:['MSS','iOS'],datasets:[{data:[87,13],backgroundColor:['#0071e3','#5ac8fa'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:12},boxWidth:12}}},cutout:'60%'}});
+new Chart(document.getElementById('r2c4'),{type:'bar',data:{labels:['< 8 min','8–12 min','12–20 min','20–30 min','30+ min'],datasets:[{data:[16,44,22,10,8],backgroundColor:['#34c759','#0071e3','#ffcc00','#ff9500','#ff3b30'],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#e5e5ea'}},x:{grid:{display:false}}}}});
+new Chart(document.getElementById('r2c5'),{type:'bar',data:{labels:['Consumer 1','Consumer 3','Consumer 4','Agreements 3'],datasets:[{data:[84,8,6,2],backgroundColor:['#0071e3','#5856d6','#ff9500','#34c759'],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#e5e5ea'}},x:{grid:{display:false},ticks:{font:{size:9}}}}}});
+new Chart(document.getElementById('r2c6'),{type:'doughnut',data:{labels:['No Score','Very Dissatisfied','Very Satisfied','Somewhat Satisfied'],datasets:[{data:[95,2,2,1],backgroundColor:['#e5e5ea','#ff3b30','#34c759','#ffcc00'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,padding:5}}},cutout:'55%'}});
+
+// ── REPORT 3 CHARTS ──────────────────────────────────────
+new Chart(document.getElementById('r3c1'),{type:'doughnut',data:{labels:['RSR Raw Data (Jul–Oct 2025)','List-2 (Mar 29, 2026)'],datasets:[{data:[71,100],backgroundColor:['#1D3557','#1B4332'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,padding:6}}},cutout:'55%'}});
+new Chart(document.getElementById('r3c2'),{type:'bar',data:{labels:['Accidental\nRenewal','Accidental\nPurchase','Child\nAccidental','Unauthorized','Other'],datasets:[{data:[28,19,11,7,6],backgroundColor:['#ff3b30','#ff9500','#ff9500','#ffcc00','#8e8e93'],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#e5e5ea'}},x:{grid:{display:false},ticks:{font:{size:9}}}}}});
+new Chart(document.getElementById('r3c3'),{type:'bar',data:{labels:['1st Refund\n(Denied)','1st Refund\n(N/A)','Dispute\n(Denied)','Dispute\n(N/A)'],datasets:[{data:[71,0,70,1],backgroundColor:['#ff3b30','#8e8e93','#ff3b30','#8e8e93'],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:80,grid:{color:'#e5e5ea'}},x:{grid:{display:false},ticks:{font:{size:9}}}}}});
+new Chart(document.getElementById('r3c4'),{type:'doughnut',data:{labels:['Concentrix','TP','VXI','Apple','TDCX'],datasets:[{data:[40,36,16,7,1],backgroundColor:['#0071e3','#5856d6','#ff9500','#34c759','#af52de'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,padding:5}}},cutout:'55%'}});
+new Chart(document.getElementById('r3c5'),{type:'bar',data:{labels:['< 8 min','8–12 min','12–20 min','20–30 min','30+ min'],datasets:[{data:[16,44,22,10,8],backgroundColor:['#34c759','#0071e3','#ffcc00','#ff9500','#ff3b30'],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#e5e5ea'}},x:{grid:{display:false}}}}});
+new Chart(document.getElementById('r3c6'),{type:'bar',data:{labels:['RSR File\n(72 cases)','List-2\n(100 cases)','Combined\n(171 cases)'],datasets:[{label:'Has CSAT',data:[6,5,11],backgroundColor:'#34c759',borderRadius:4},{label:'No CSAT',data:[66,95,160],backgroundColor:'#e5e5ea',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},scales:{x:{stacked:true,grid:{display:false},ticks:{font:{size:9}}},y:{stacked:true,beginAtZero:true,grid:{color:'#e5e5ea'}}}}});
+</script>
+</body>
+</html>
